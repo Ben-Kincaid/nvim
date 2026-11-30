@@ -25,8 +25,10 @@ function M.config()
     vim.lsp.enable(server_name)
   end
 
-  -- Rust
-  start_lsp('rust_analyzer')
+  -- Rust (pin to stable's rust-analyzer; custom toolchains like `esp` don't ship one)
+  start_lsp('rust_analyzer', {
+    cmd = { 'rustup', 'run', 'stable', 'rust-analyzer' },
+  })
 
   -- TS/JS
   start_lsp('ts_ls')
