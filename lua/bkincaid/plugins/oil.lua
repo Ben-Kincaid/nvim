@@ -1,3 +1,5 @@
+local gitignore = require("bkincaid.gitignore")
+
 local M = {
   'stevearc/oil.nvim',
   opts = {},
@@ -14,6 +16,9 @@ function M.config()
     {
       view_options = {
         show_hidden = true,
+        -- oil calls this once per entry while it renders. Keep it cheap: no
+        -- readfile/glob/git work per entry. Gitignore lookups are batched per
+        -- directory in bkincaid.gitignore (one `git check-ignore` per dir).
         is_hidden_file = function(name, bufnr)
           -- Hide files that start with a dot
           if name:sub(1, 1) == "." then
@@ -25,18 +30,12 @@ function M.config()
             return true
           end
 
-          -- Hide files that are defined in .gitignore in a performance-friendly way
-          if vim.fn.filereadable(".gitignore") == 1 then
-            local gitignore = vim.fn.readfile(".gitignore")
-            for _, pattern in ipairs(gitignore) do
-              if vim.fn.glob(pattern) == name then
-                return true
-              end
-            end
+          local ok, dir = pcall(require("oil").get_current_dir, bufnr)
+          if not ok or not dir then
+            return false
           end
 
-
-          return false
+          return gitignore.is_ignored(dir, name)
         end,
       },
       columns = {
